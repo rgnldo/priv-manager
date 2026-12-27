@@ -117,8 +117,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "0.18-rc4"
-PACKAGING_VERSION = "0.2.4"
+VERSION = "0.18-rc5"
+PACKAGING_VERSION = "0.2.5"
 
 def packaged():
     return bool(getattr(sys, "frozen", False))
@@ -1922,6 +1922,16 @@ class TransparentTunnel:
     def name(self,j,key):return "pm-"+self.m.owner+"-tun-"+j["uuid"][:8]+"-"+key
     def work(self,j):return self.root/("tun-work-"+j["uuid"])
     def guard_path(self,j):return self.root/("tun-guard-"+j["uuid"]+".json")
+    def record_incident(self,j,reason):
+        # stop() removes the work directory. Keep a small private diagnostic
+        # before recovery so an unexpected tun2proxy exit can be investigated.
+        detail=""
+        try:detail=regular(self.work(j)/"tun2proxy.log",1_000_000).decode(errors="replace")[-4000:]
+        except (OSError,Problem):pass
+        atomic_json(self.root/"tunnel-incident.json",{
+            "time":dt.datetime.now().isoformat(timespec="seconds"),
+            "scope":j["scope"],"reason":reason[:500],"tun2proxy_log":detail,
+        })
     def start_guard(self,j):
         proc=subprocess.Popen(self_command("--tunnel-guard",j["uuid"]),
                              env=clean_env(),stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)
@@ -2671,6 +2681,8 @@ class TransparentTunnel:
                     with self.m.exclusive():
                         latest=self.load()
                         if latest and latest["uuid"]==token:
+                            with contextlib.suppress(OSError,Problem):
+                                self.record_incident(latest,reason)
                             self.stop();atomic_json(self.root/"tunnel-last.json",{"message":"TUN restaurado pelo monitor: "+reason,"time":dt.datetime.now().isoformat(timespec="seconds")})
                     return
                 except Exception:

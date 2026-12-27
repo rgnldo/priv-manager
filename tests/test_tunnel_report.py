@@ -1,5 +1,8 @@
 """Tunnel status semantics without touching the host network."""
 from pathlib import Path
+import json
+import os
+import stat
 import sys
 import tempfile
 import unittest
@@ -10,6 +13,22 @@ import priv_manager as app
 
 
 class TunnelReportTests(unittest.TestCase):
+    def test_failure_diagnostic_survives_temporary_work_cleanup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tunnel = app.TransparentTunnel.__new__(app.TransparentTunnel)
+            tunnel.root = Path(directory)
+            j={"uuid": "fixture", "scope": "proxy-arti"}
+            work=tunnel.work(j)
+            work.mkdir()
+            (work / "tun2proxy.log").write_text("fatal: tunnel closed\n")
+            tunnel.record_incident(j, "Tun2proxy encerrou.")
+            saved=tunnel.root / "tunnel-incident.json"
+            self.assertEqual(stat.S_IMODE(saved.stat().st_mode), 0o600)
+            self.assertEqual(json.loads(saved.read_text())["tun2proxy_log"],
+                             "fatal: tunnel closed\n")
+            os.unlink(work / "tun2proxy.log")
+            self.assertTrue(saved.exists())
+
     def test_active_session_is_ready_but_not_a_kill_switch(self):
         with tempfile.TemporaryDirectory() as directory:
             tunnel = app.TransparentTunnel.__new__(app.TransparentTunnel)

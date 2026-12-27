@@ -1,7 +1,7 @@
 # priv-manager
 
 Gerenciador local de serviços de privacidade com Podman rootless.
-**Aplicação: 0.18-rc4 · empacotamento: 0.2.4 · candidato a release.**
+**Aplicação: 0.18-rc5 · empacotamento: 0.2.5 · candidato a release.**
 Origem e licenças: [NOTICE.md](NOTICE.md).
 
 ## Abrir como o Vesper
@@ -21,17 +21,17 @@ Baixe o AppImage e `.sha256` em
 [Releases](https://github.com/rgnldo/priv-manager/releases).
 
 ```bash
-sha256sum -c priv-manager-0.18-rc4-x86_64.AppImage.sha256
-chmod +x priv-manager-0.18-rc4-x86_64.AppImage
-./priv-manager-0.18-rc4-x86_64.AppImage
+sha256sum -c priv-manager-0.18-rc5-x86_64.AppImage.sha256
+chmod +x priv-manager-0.18-rc5-x86_64.AppImage
+./priv-manager-0.18-rc5-x86_64.AppImage
 ```
 
 ```bash
-./priv-manager-0.18-rc4-x86_64.AppImage --status
-./priv-manager-0.18-rc4-x86_64.AppImage --stop
-./priv-manager-0.18-rc4-x86_64.AppImage --serve
-./priv-manager-0.18-rc4-x86_64.AppImage --read-only --no-country
-./priv-manager-0.18-rc4-x86_64.AppImage --foreground
+./priv-manager-0.18-rc5-x86_64.AppImage --status
+./priv-manager-0.18-rc5-x86_64.AppImage --stop
+./priv-manager-0.18-rc5-x86_64.AppImage --serve
+./priv-manager-0.18-rc5-x86_64.AppImage --read-only --no-country
+./priv-manager-0.18-rc5-x86_64.AppImage --foreground
 ```
 
 `--serve`/`--url`/`--no-browser` imprimem o endereço do arquivo local privado
@@ -71,6 +71,13 @@ Logs e estado da sessão ficam em `~/.local/state/priv-manager`
 Não publique `server.log`, `session.json` ou `open.html`: podem conter tokens.
 O launcher não imprime o token em seu output normal nem o passa nos argumentos
 do navegador. O endpoint de health também exige autenticação.
+
+Se o monitor restaurar a rede após uma falha do TUN, um trecho limitado do
+último log do tun2proxy fica em
+`$XDG_DATA_HOME/priv-manager/oci/tunnel-incident.json` (padrão
+`~/.local/share/priv-manager/oci/tunnel-incident.json`, 0600), antes da
+limpeza dos contêineres temporários. Trate-o como privado: pode conter
+informações de diagnóstico da conexão.
 
 O inventário original permanece em `$XDG_DATA_HOME/priv-manager/oci`
 (padrão `~/.local/share/priv-manager/oci`). Como o ID é o mesmo do script

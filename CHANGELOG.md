@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18-rc5 — packaging 0.2.5
+
+- Preserve a bounded private tun2proxy diagnostic before the watchdog removes
+  its temporary work directory after an unexpected tunnel failure.
+- Recovery still restores the network first; no kill switch is added.
+- No macOS DMG was built or validated for this release.
+
 ## 0.18-rc4 — packaging 0.2.4
 
 - Show operation failures as persistent inline notices rather than the
