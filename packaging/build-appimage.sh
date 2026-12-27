@@ -24,6 +24,13 @@ if [[ ! -f "$TOOL" ]]; then
 fi
 echo "e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03  $TOOL" | sha256sum --check
 chmod +x "$TOOL"
-ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" "$APPDIR" \
+command -v zsyncmake >/dev/null || { echo "Instale zsync para gerar o índice de atualização do AppManager" >&2; exit 1; }
+ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" \
+    -u "gh-releases-zsync|rgnldo|priv-manager|latest|*x86_64.AppImage.zsync" "$APPDIR" \
     "$ROOT/dist/priv-manager-$VERSION-x86_64.AppImage"
+zsyncmake -u "https://github.com/rgnldo/priv-manager/releases/download/v$VERSION/priv-manager-$VERSION-x86_64.AppImage" \
+    -o "$ROOT/dist/priv-manager-$VERSION-x86_64.AppImage.zsync" \
+    "$ROOT/dist/priv-manager-$VERSION-x86_64.AppImage"
+# appimagetool may also write a relative-URL index in the working directory.
+rm -f "$ROOT/priv-manager-$VERSION-x86_64.AppImage.zsync"
 (cd dist && sha256sum "priv-manager-$VERSION-x86_64.AppImage" > "priv-manager-$VERSION-x86_64.AppImage.sha256")

@@ -1,7 +1,7 @@
 # priv-manager
 
 Gerenciador local de serviços de privacidade com Podman rootless.
-**Aplicação: 18.0-alpha25.11 · empacotamento: 0.2.0 · prévia experimental.**
+**Aplicação: 18.0-alpha25.12 · empacotamento: 0.2.1 · prévia experimental.**
 Origem e licenças: [NOTICE.md](NOTICE.md).
 
 ## Abrir como o Vesper
@@ -21,17 +21,17 @@ Baixe o AppImage e `.sha256` em
 [Releases](https://github.com/rgnldo/priv-manager/releases).
 
 ```bash
-sha256sum -c priv-manager-18.0-alpha25.11-x86_64.AppImage.sha256
-chmod +x priv-manager-18.0-alpha25.11-x86_64.AppImage
-./priv-manager-18.0-alpha25.11-x86_64.AppImage
+sha256sum -c priv-manager-18.0-alpha25.12-x86_64.AppImage.sha256
+chmod +x priv-manager-18.0-alpha25.12-x86_64.AppImage
+./priv-manager-18.0-alpha25.12-x86_64.AppImage
 ```
 
 ```bash
-./priv-manager-18.0-alpha25.11-x86_64.AppImage --status
-./priv-manager-18.0-alpha25.11-x86_64.AppImage --stop
-./priv-manager-18.0-alpha25.11-x86_64.AppImage --serve
-./priv-manager-18.0-alpha25.11-x86_64.AppImage --read-only --no-country
-./priv-manager-18.0-alpha25.11-x86_64.AppImage --foreground
+./priv-manager-18.0-alpha25.12-x86_64.AppImage --status
+./priv-manager-18.0-alpha25.12-x86_64.AppImage --stop
+./priv-manager-18.0-alpha25.12-x86_64.AppImage --serve
+./priv-manager-18.0-alpha25.12-x86_64.AppImage --read-only --no-country
+./priv-manager-18.0-alpha25.12-x86_64.AppImage --foreground
 ```
 
 `--serve`/`--url`/`--no-browser` imprimem o endereço do arquivo local privado
@@ -81,6 +81,14 @@ mantenha backup do inventário, confira o checksum e substitua o executável.
 Não mate o processo à força durante operações de rede.
 O encerramento normal não força SIGKILL se uma operação estiver demorando.
 
+Os novos AppImages contêm informações de atualização `gh-releases-zsync` para
+o AppManager. Cada release deve publicar **o AppImage e seu `.zsync`**, além do
+`.sha256`, na tag `v` seguida exatamente da versão do aplicativo. O AppManager
+pode localizar e baixar atualizações; antes de substituir um AppImage em uso,
+encerre o Priv Manager com `--stop` para restaurar o TUN/DNS. Builds anteriores
+sem essas informações não passam a receber atualizações retroativamente.
+Sem release publicado com os três arquivos, não há atualização a detectar.
+
 Uma cópia do runtime do AppImage fica em
 `$XDG_DATA_HOME/priv-manager/appimage-runtime`. Não a remova enquanto houver
 sessões ou guards ativos. No macOS, não substitua o `.app` antes do encerramento.
@@ -95,6 +103,9 @@ python -m unittest discover -s tests -v
 PYTHON=python bash packaging/build-appimage.sh
 python tests/smoke_appimage.py dist/*.AppImage
 ```
+
+O build Linux requer `zsyncmake` (pacote `zsync`); o workflow publica o índice
+`.zsync` junto aos demais artefatos no release de uma tag.
 
 Use checkout limpo para repetir builds. Nunca versionar inventários, tokens,
 certificados, chaves, dumps de contas ou arquivos `.env`.

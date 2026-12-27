@@ -1,5 +1,14 @@
 # Changelog
 
+## 18.0-alpha25.12 — packaging 0.2.1
+
+- AppImage update information for AppManager, with a release `.zsync` index.
+- Bounded wait for NetworkManager to release the TUN interface during shutdown.
+- Active tunnel readiness now reports correctly; panel warns that there is no
+  kill switch. Arti, Psiphon and Firefox VPN were retested locally.
+- Linux preview built locally; requires glibc 2.44 or newer. No macOS DMG was
+  built or validated for this release.
+
 ## 18.0-alpha25.11 — packaging 0.2.0
 
 - Browser-first background launcher, with no visible terminal.

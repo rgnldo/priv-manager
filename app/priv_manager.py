@@ -117,8 +117,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "18.0-alpha25.11"
-PACKAGING_VERSION = "0.2.0"
+VERSION = "18.0-alpha25.12"
+PACKAGING_VERSION = "0.2.1"
 
 def packaged():
     return bool(getattr(sys, "frozen", False))
@@ -2197,6 +2197,9 @@ class TransparentTunnel:
                 r["path_ok"]=bool(j.get("path_ok") and r["active"])
                 r["ads_ok"]=bool(j.get("ads_ok") and j.get("filter_ok") and r["active"])
                 r["filter_ok"]=bool(j.get("filter_ok") and r["active"])
+                # "ready" also describes an already established, locally monitored
+                # tunnel; preflight is only meaningful before activation.
+                r["ready"]=r["active"]
                 r["reason"]="Saída HTTPS verificada no início; não há kill switch." if r["active"] else "Recuperação pendente. Use Recuperar conexão antes de conectar novamente."
                 return r
             if r["nmcli"] and r["ip"] and (not r["tun2proxy"] or not r["scopes"]):
@@ -2241,6 +2244,12 @@ class TransparentTunnel:
                 except subprocess.TimeoutExpired:pass
                 self.proc=None
         except (OSError,Problem) as e:errors.append("Tun2proxy: "+str(e))
+        # NM can remove the temporary profile before the kernel releases its
+        # interface. Give teardown a bounded grace period instead of reporting
+        # a spurious recovery failure while the device is already disappearing.
+        deadline=time.monotonic()+5
+        while Path("/sys/class/net",j["dev"]).exists() and time.monotonic()<deadline:
+            time.sleep(.1)
         if Path("/sys/class/net",j["dev"]).exists():errors.append("Interface TUN ainda existe; verifique o NetworkManager.")
         # The two consumers can stop together; keep the network-namespace
         # anchor until both are gone. Routes were restored above.
@@ -4865,7 +4874,7 @@ function filterPage(){
 function tunnelSummary(){
  const t=data.routing.tunnel;
  if(!t.managed)return '';
- return '<div class="section">Roteamento transparente</div>'+list(row('<b>GuardVPN · '+esc(profiles[t.scope]?.[0]||t.scope)+'</b> '+pill(t.active?'TUN ativo':'Recuperação pendente',t.active)+'<p class="muted">O túnel usa contêineres temporários próprios.</p>',btn('Ver diagnóstico','nav','diagnosis')))+list(Object.entries(t.components||{}).map(([k,v])=>row('<b>'+esc(data.catalog[k]?.name||k)+'</b>'+statsHtml(data.records[ids(t.scope,k)]||{}),pill(v,v==='Em execução'))).join(''));
+ return '<div class="section">Roteamento transparente</div>'+list(row('<b>GuardVPN · '+esc(profiles[t.scope]?.[0]||t.scope)+'</b> '+pill(t.active?'TUN ativo':'Recuperação pendente',t.active)+'<p class="muted">O túnel usa contêineres temporários próprios. Não há kill switch: rotas mais específicas podem contornar a TUN e uma queda pode restaurar a saída direta.</p>',btn('Ver diagnóstico','nav','diagnosis')))+list(Object.entries(t.components||{}).map(([k,v])=>row('<b>'+esc(data.catalog[k]?.name||k)+'</b>'+statsHtml(data.records[ids(t.scope,k)]||{}),pill(v,v==='Em execução'))).join(''));
 }
 function connectionPage(diag){
  const {tunnel:t,dns:d,session:g}=data.routing,s=selectedProfile,n=t.scope==='proxy-tor'&&t.managed?'Tor clássico (legado)':filterProfiles[s][0],app=data.stacks[s],cfg=data.policies?.[s];

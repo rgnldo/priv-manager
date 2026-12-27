@@ -48,7 +48,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y desktop-file-utils
+          sudo apt-get install -y desktop-file-utils zsync
           desktop-file-validate packaging/priv-manager.desktop
           bash packaging/build-appimage.sh
           python tests/smoke_appimage.py dist/*.AppImage
