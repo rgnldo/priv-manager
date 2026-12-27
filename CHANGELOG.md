@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18-rc6 — packaging 0.2.6
+
+- New generated app icon (shield with keyhole on dark navy) used for the
+  AppImage, desktop entry and launcher; the panel header now shows an inline
+  SVG mark instead of the placeholder letter.
+- Includes the rc5 fix: a bounded private tun2proxy diagnostic is preserved
+  before the watchdog removes its temporary work directory.
+- No macOS DMG was built or validated for this release.
+
 ## 0.18-rc5 — packaging 0.2.5
 
 - Preserve a bounded private tun2proxy diagnostic before the watchdog removes

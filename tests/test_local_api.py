@@ -30,6 +30,11 @@ class LocalApiTests(unittest.TestCase):
         self.assertIn("Priv Manager", response.text)
         self.assertIn("default-src 'none'", response.headers["content-security-policy"])
 
+    def test_header_shows_svg_logo_mark(self):
+        response = self.client.get("/")
+        self.assertIn('class="logo" aria-hidden="true"><svg', response.text)
+        self.assertNotIn('class="logo">P<', response.text)
+
     def test_unauthenticated_api_is_rejected(self):
         self.assertEqual(self.client.get("/api/state").status_code, 401)
         self.assertEqual(self.client.get("/api/health").status_code, 401)
