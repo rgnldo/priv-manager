@@ -117,8 +117,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "18.0-alpha25.10"
-PACKAGING_VERSION = "0.1.0"
+VERSION = "18.0-alpha25.11"
+PACKAGING_VERSION = "0.2.0"
 
 def packaged():
     return bool(getattr(sys, "frozen", False))
@@ -4552,6 +4552,11 @@ def make_app(manager,origin,token,read_only=False):
     def index():
         nonce=secrets.token_urlsafe(20)
         return HTMLResponse(HTML.replace("{{NONCE}}",nonce),headers={"Content-Security-Policy":f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"})
+    @app.get("/api/health")
+    def health():
+        # Authenticated by the same middleware; no inventory/network probing.
+        return {"ok":True,"app":"priv-manager","version":VERSION,
+                "pid":os.getpid(),"read_only":read_only}
     def idle():
         with jobs_lock:
             if app.state.job and app.state.job["state"]=="running":fail("Operação em andamento. Aguarde a conclusão.")

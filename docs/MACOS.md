@@ -1,62 +1,61 @@
-# Release macOS reconhecido pelo Gatekeeper
+# macOS: DMG sem assinatura Developer ID
 
-## Pré-requisitos
+O build não requer Apple Developer Program, certificados, senhas ou notarização.
+Não é um aplicativo reconhecido/aprovado pela Apple. O Gatekeeper pode bloquear
+um download sem assinatura de distribuição.
 
-1. Conta ativa no Apple Developer Program.
-2. Certificado **Developer ID Application** e sua chave privada, exportados como
-   `.p12` com senha. Apple Development ou assinatura ad-hoc não substituem esse
-   certificado para distribuição fora da App Store.
-3. Chave App Store Connect API autorizada para notarização (`.p8`), key ID e
-   issuer ID. As permissões devem permitir submissões ao serviço notarial.
-4. Runner macOS da arquitetura desejada, Python 3.12 e Xcode CLI tools.
-5. Workflow habilitado no GitHub. Nunca incluir credenciais no código ou chat.
+O PyInstaller pode aplicar uma assinatura técnica **ad-hoc**, necessária para
+carregar código em certas arquiteturas (especialmente Apple Silicon).
+Isso não é assinatura Developer ID, não identifica um desenvolvedor confiável
+e não transforma o aplicativo em notarizado.
 
-## Configuração do GitHub
+## Build
 
-Crie os seguintes **Actions secrets** em Settings → Secrets and variables:
+Em um Mac com Xcode Command Line Tools e Python 3.11+:
 
-| Secret | Conteúdo |
-| --- | --- |
-| `MACOS_CERTIFICATE_P12` | Base64 do certificado/chave privada `.p12` |
-| `MACOS_CERTIFICATE_PASSWORD` | Senha do `.p12` |
-| `MACOS_SIGNING_IDENTITY` | Nome completo `Developer ID Application: … (TEAMID)` |
-| `APPLE_API_KEY_P8` | Conteúdo completo da chave `.p8` |
-| `APPLE_API_KEY_ID` | ID da chave |
-| `APPLE_API_ISSUER` | Issuer ID |
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r packaging/requirements.txt
+python -m unittest discover -s tests -v
+bash packaging/build-dmg.sh
+```
 
-Defina a **Actions variable** `MACOS_SIGNING_ENABLED=true` somente após isso.
-O valor base64 do `.p12` deve estar em uma única linha (sem quebras).
-O modelo usa `macos-15`; confirme a arquitetura do runner e teste em um Mac
-equivalente antes de distribuir. Não se declara um binário Universal 2.
+O script gera `priv-manager-VERSÃO-ARQUITETURA-unsigned.dmg` e SHA-256. A
+arquitetura acompanha o Mac que executa o build; não é um binário Universal 2.
+Não há chamadas a certificados, serviços notariais ou stapling.
 
-## Fluxo de build
+## Execução
 
-1. Testes isolados; não instalar Podman nem alterar rede no runner.
-2. Importar temporariamente o certificado em keychain exclusiva do job.
-3. PyInstaller empacota e assina os Mach-O e o bundle `.app` com Developer ID.
-4. Verificar assinatura estrita e hardened runtime.
-5. Submeter o app compactado ao `notarytool` e aguardar resultado.
-6. Fazer stapling e validar o ticket no app.
-7. Executar avaliação Gatekeeper (`spctl --assess --type execute`).
-8. Criar DMG com app e atalho para `/Applications`.
-9. Assinar, notarizar e fazer stapling do DMG; validar e avaliar pelo Gatekeeper.
-10. Publicar DMG e SHA-256 somente se todas as etapas passarem; excluir keychain
-    temporária e os arquivos de credenciais, inclusive em caso de falha.
+1. Confira a origem e o checksum antes de executar.
+2. Monte o DMG e copie `priv-manager.app` para `/Applications`.
+3. Abra o aplicativo. Ele inicia/reutiliza uma sessão em segundo plano e abre
+   o navegador com um redirecionamento local privado, sem terminal.
+4. Se o macOS bloquear o app, avalie a exceção individual nas opções oficiais
+   de Privacidade e Segurança, somente se confiar no código e na origem.
+   Não desabilite globalmente o Gatekeeper.
 
-O script `packaging/build-signed-dmg.sh` não possui fallback unsigned. Não usar
-`xattr -d com.apple.quarantine` ou desabilitar Gatekeeper como substituto.
+Fechar a aba não encerra o gerenciador. Para encerrar normalmente:
 
-## Validação obrigatória em Mac real
+```bash
+/Applications/priv-manager.app/Contents/MacOS/priv-manager --status
+/Applications/priv-manager.app/Contents/MacOS/priv-manager --stop
+```
 
-- Download por navegador (com quarantine), montar DMG e copiar para Applications.
-- Primeiro lançamento sem alertas de desenvolvedor desconhecido.
-- Navegador abre painel autenticado; Podman Machine e limitações exibidos.
-- Encerramento e recuperação não deixam serviços/estado de rede inconsistentes.
-- Logs de assinatura, notarização e Gatekeeper anexados ao release sem segredos.
+O encerramento aguarda a recuperação de TUN/DNS pertencentes à sessão; não usa
+SIGKILL nem remove contêineres instalados.
 
-Uma assinatura válida e uma notarização aceita não provam que a função VPN
-é segura ou suportada no host. Manter o status experimental do aplicativo.
+Logs, token e redirecionamento ficam no diretório privado de estado XDG
+(`~/.local/state/priv-manager`, padrão). Não publique `session.json`, `open.html`
+nem `server.log`: eles podem conter o token de sessão.
 
-O lançamento pelo Finder registra saída em
-`~/Library/Logs/priv-manager/session.log`, modo 0600. Esse log pode conter um
-token de sessão: não publique seu conteúdo sem remover credenciais.
+O suporte original macOS permanece experimental, via Podman Machine, sem
+integrações Linux de TUN/DNS global, GNOME ou Quadlet. Não é uma Apple Network
+Extension nem um cliente VPN nativo.
+
+## Automação
+
+O workflow `packaging/github-actions-release.yml` inclui um runner macOS sem
+secrets Apple. Continua necessário ativá-lo em `.github/workflows/release.yml`
+com uma credencial GitHub autorizada para workflows.
+O DMG só deve ser anunciado como disponível quando esse build realmente passar.

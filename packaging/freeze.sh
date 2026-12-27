@@ -5,10 +5,9 @@ cd "$ROOT"
 PYTHON="${PYTHON:-python3}"
 EXTRA=()
 if [[ "$(uname -s)" == Darwin ]]; then
-    : "${MACOS_SIGNING_IDENTITY:?Developer ID Application identity required}"
-    EXTRA=(--windowed --osx-bundle-identifier io.github.rgnldo.priv-manager
-           --codesign-identity "$MACOS_SIGNING_IDENTITY"
-           --osx-entitlements-file "$ROOT/packaging/entitlements.plist")
+    # No Developer ID identity or notarization; PyInstaller may apply the
+    # technical ad-hoc signature required by the platform.
+    EXTRA=(--windowed --osx-bundle-identifier io.github.rgnldo.priv-manager)
 fi
 "$PYTHON" -m PyInstaller --clean --noconfirm --onedir --name priv-manager \
     --paths "$ROOT/app" --hidden-import priv_manager \

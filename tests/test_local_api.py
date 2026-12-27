@@ -32,6 +32,15 @@ class LocalApiTests(unittest.TestCase):
 
     def test_unauthenticated_api_is_rejected(self):
         self.assertEqual(self.client.get("/api/state").status_code, 401)
+        self.assertEqual(self.client.get("/api/health").status_code, 401)
+
+    def test_authenticated_health_does_not_probe_manager(self):
+        response = self.client.get("/api/health", headers={
+            "Authorization": "Bearer fixture-token",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["app"], "priv-manager")
+        self.assertTrue(response.json()["read_only"])
 
     def test_foreign_origin_is_rejected(self):
         response = self.client.get("/api/state", headers={

@@ -1,5 +1,16 @@
 # Changelog
 
+## 18.0-alpha25.11 — packaging 0.2.0
+
+- Browser-first background launcher, with no visible terminal.
+- Reopening reuses the authenticated session; `--status`, `--serve`, `--stop`
+  and the original foreground mode are available.
+- Private 0700/0600 session state, authenticated health and PID/start validation
+  before graceful shutdown. No forced kill of networking operations.
+- Removed Developer ID/notarization requirements; macOS build now targets an
+  unsigned DMG without Apple credentials (Gatekeeper may block it).
+- No claim of a built/validated DMG until a macOS build actually succeeds.
+
 ## 18.0-alpha25.10 — packaging 0.1.0
 
 - Initial publication under the repository name `priv-manager`.
