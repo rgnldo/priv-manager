@@ -117,8 +117,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "0.18-rc7"
-PACKAGING_VERSION = "0.2.7"
+VERSION = "0.18-rc8"
+PACKAGING_VERSION = "0.2.8"
 
 def packaged():
     return bool(getattr(sys, "frozen", False))

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18-rc8 — packaging 0.2.8
+
+- Nova prévia Linux com AppImage, `.sha256` e `.zsync` para atualização pelo
+  AppManager. O fluxo de atualização da rc7 foi confirmado no AppManager.
+- Nenhuma mudança no modelo de privilégios ou nas operações de rede.
+- Build local Linux; não foi gerado nem validado um DMG macOS.
+
 ## 0.18-rc7 — packaging 0.2.7
 
 - UX review pass: theme choice now persists (localStorage) and respects the
