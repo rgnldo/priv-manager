@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.18-rc4 — packaging 0.2.4
+
+- Show operation failures as persistent inline notices rather than the
+  redundant “Operação interrompida” modal.
+- Show the existing Blocky consultation, blocking and cache metrics on the
+  Overview dashboard, with the same refresh path as the connection page.
+- Clarify that Blocky metrics are collected only while its profile runs and
+  that in-memory history does not survive a panel restart. Parsing and
+  per-session history were checked against the original Firefox VPN script.
+- No macOS DMG was built or validated for this release.
+
 ## 0.18-rc3 — packaging 0.2.3
 
 - Generate `.zsync` with both SHA-256 and the legacy `SHA-1` header required

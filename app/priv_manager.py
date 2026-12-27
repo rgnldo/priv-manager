@@ -117,8 +117,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "0.18-rc3"
-PACKAGING_VERSION = "0.2.3"
+VERSION = "0.18-rc4"
+PACKAGING_VERSION = "0.2.4"
 
 def packaged():
     return bool(getattr(sys, "frozen", False))
@@ -4726,6 +4726,7 @@ h1{font-size:32px;letter-spacing:-1px}.gv h2{font-size:19px;margin:0}.gv p{color
 .gv .item code{user-select:all;overflow-wrap:anywhere;color:var(--green)}.gv .item small{display:block}
 @media(max-width:650px){.gv .profiles.modes{grid-template-columns:1fr}.gv .picker .profile{padding:12px}.gv .profiles{gap:8px}}
 .policy{margin:22px 0 0;padding:0;border:0;min-width:0}.policy legend,.policy h3{font-size:17px;font-weight:650;padding:0}.policy h3{margin-top:20px}.policy textarea{min-height:105px;display:block;margin-top:6px}.policy select{margin-top:5px;color:var(--ink)}.policy .grid{margin-top:5px}.policy .actions{margin-top:15px}.policy label{font-size:14px}.policy .caption{overflow-wrap:anywhere;font-size:13px}
+#banner{max-width:1450px;margin:16px auto;white-space:pre-wrap;overflow-wrap:anywhere}
 #working:not([hidden]){position:fixed;z-index:50;bottom:1.5rem;left:50%;transform:translateX(-50%);background:var(--side);color:inherit;border:1px solid var(--line);border-radius:14px;padding:14px 24px;box-shadow:0 8px 32px #0004;max-width:90vw;width:max-content}
 #working::before{content:"";display:inline-block;vertical-align:middle;margin-right:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;width:13px;height:13px;animation:pending 1s linear infinite}
 @keyframes pending{to{transform:rotate(360deg)}}
@@ -4739,7 +4740,7 @@ h1{font-size:32px;letter-spacing:-1px}.gv h2{font-size:19px;margin:0}.gv p{color
 <header id="bar"><div class="brand"><div class="logo">P</div><div><strong>Priv Manager</strong><small id="appVersion"></small></div></div>
 <nav id="nav" aria-label="Principal"></nav>
 <div class="actions"><button id="refresh" title="Atualizar inventário" aria-label="Atualizar inventário">↻</button><button id="theme" title="Alternar tema" aria-label="Alternar tema">◐</button><details id="tools"><summary>Mais ▾</summary><div id="extras"></div></details></div></header>
-<main><div id="view" aria-live="polite"><div class="notice">Conectando ao painel local…</div></div><div id="foot"><span id="system"></span><span id="runtime"></span></div></main>
+<main><div id="banner" class="notice warn" role="alert" hidden></div><div id="view" aria-live="polite"><div class="notice">Conectando ao painel local…</div></div><div id="foot"><span id="system"></span><span id="runtime"></span></div></main>
 <div id="working" role="status" aria-live="polite" hidden></div><dialog id="modal"></dialog><div id="toast" hidden role="status"></div>
 <script nonce="{{NONCE}}">
 const $=id=>document.getElementById(id);
@@ -4754,6 +4755,8 @@ let data=null,view='connection',filter='all',query='',legacy=null,token='',busy=
 const labels={policy:'filtro e servidores DNS',clean:'Limpar resíduos','dns-use':'Ativar DNS protegido','dns-stop':'Desativar DNS Guard','dns-test':'Testar DNS do sistema',install:'Instalar',repair:'Reparar',start:'Iniciar',stop:'Parar',restart:'Reiniciar',enable:'Ativar no login',disable:'Desativar no login',remove:'Desinstalar',update:'Atualizar',backup:'Backup',rollback:'Restaurar',config:'Salvar configuração',test:'Testar',purge:'Apagar dados','tun-start':'Ativar túnel transparente','tun-stop':'Desconectar','tun-test':'Testar roteamento transparente'};
 const ids=(s,k)=>s==='individual'?k:s+'--'+k;
 function notify(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5000)}
+function operationError(s){const banner=$('banner');banner.textContent=s;banner.hidden=false;if($('modal').open)$('modal').close()}
+function clearOperationError(){$('banner').hidden=true;$('banner').textContent=''}
 async function request(path,body){
  let r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
  let d=await r.json();if(!r.ok)throw Error(d.message||'Solicitação recusada');return d;
@@ -4813,12 +4816,12 @@ async function sampleDNS(){
  const local=Object.entries(data?.records||{}).filter(([i,x])=>x.key==='blocky'&&x.running&&!x.tunnel_only);
  const current=local.find(([i])=>i===routing?.dns?.iid)||local.find(([,x])=>x.scope===selectedProfile)||(local.length===1?local[0]:null);
  const s=view==='filterdns'?selectedProfile:(routing?.tunnel?.managed?routing.tunnel.scope:(current?current[1].scope:selectedProfile));
- if(!target||!data||busy||!['filterdns','connection'].includes(view))return;
+ if(!target||!data||busy||!['filterdns','connection','overview'].includes(view))return;
  try{
  const r=await request('/api/stats/'+s+'?period='+period);
  if(id!==seq||target!==$('numbers'))return;
  const reason=r.reason?'<p>'+esc(r.reason)+'</p>':'';
- if(!r.current&&!r.totals){target.innerHTML=reason||'<p>Conecte o perfil para iniciar a coleta de DNS.</p>';return}
+ if(!r.current&&!r.totals){target.innerHTML=reason||'<p>Sem amostras. O Blocky coleta métricas enquanto o perfil está conectado; o histórico desta sessão não persiste após fechar o painel.</p>';return}
  const fmt=x=>x==null?'—':Number(x).toLocaleString('pt-BR');
  const counts=r.totals||r.current;
  const rate=counts?.[0]>0?Math.max(0,Math.min(100,100*(counts[1]||0)/counts[0])):null;
@@ -5006,6 +5009,7 @@ function render(){
  h+=heading('Visão geral','Gerenciamento OCI no escopo do usuário',btn('Abrir catálogo','nav','apps','','','primary'))+warning+
  '<div class="grid four">'+[['Instâncias',rs.length],['Em execução',active],['No login',auto],['Stacks disponíveis',stacks]].map(([a,b])=>'<div class="card"><div class="caption">'+a+'</div><div class="metric">'+b+'</div></div>').join('')+'</div>'+
  '<div class="section">Roteamento transparente</div>'+list(row(esc(live.tunnel.active?'Túnel ativo':'Desconectado'),link('GuardVPN','connection')))+
+ activity()+
  '<div class="section">Stacks</div><div class="grid two">'+Object.entries(data.stacks).slice(0,4).map(([s,x])=>stackCard(s,x)).join('')+'</div><div class="section">Serviços instalados</div>'+serviceRows();
  }else if(view==='dnsapps'){
  const entries=Object.entries(data.catalog).filter(([k,c])=>c.kind==='DNS');
@@ -5078,6 +5082,7 @@ function installProgress(stage,scope){
 }
 async function direct(op,s,k,options){
  if(busy)return;
+ clearOperationError();
  busy=true;
  const message=immediate[op]||(op==='tun-start'?'Conectando e verificando DNS e saída…':op==='install'?'Instalando perfil…':op==='start'?'Iniciando serviço…':'Parando serviço…');
  if(op==='install'&&!k&&profiles[s])installProgress('Verificando componentes e imagens…',s);
@@ -5089,7 +5094,7 @@ async function direct(op,s,k,options){
   if(op==='install'&&!k&&profiles[s])installProgress('Preparando imagens, Blocky e filtro DNS…',s);
   await request('/api/apply',{ticket:plan.ticket});
   await poll(op)
- }catch(e){busy=false;progress();await refresh(false);modal('Operação interrompida','<p>'+esc(e.message)+'</p>',btn('Fechar','close'))}
+ }catch(e){busy=false;progress();await refresh(false);operationError(e.message)}
 }
 let cleanSequence=0,cleanTicket=null;
 async function prepare(op,s,k,options={}){
@@ -5106,7 +5111,7 @@ async function prepare(op,s,k,options={}){
  finally{busy=false}
 }
 async function apply(ticket,op=''){
- if(busy)return;busy=true;modal('Executando','<div class="progress"><span></span></div><p>Operação em andamento. Downloads e builds podem levar alguns minutos.</p><small>O painel não executa sudo. DNS Guard e TUN usam autorização existente do NetworkManager.</small>');
+ if(busy)return;clearOperationError();busy=true;modal('Executando','<div class="progress"><span></span></div><p>Operação em andamento. Downloads e builds podem levar alguns minutos.</p><small>O painel não executa sudo. DNS Guard e TUN usam autorização existente do NetworkManager.</small>');
  try{await request('/api/apply',{ticket});await poll(op)}
  catch(e){busy=false;modal('Operação não iniciada','<p>'+esc(e.message)+'</p>',btn('Fechar','close'))}
 }
@@ -5133,7 +5138,7 @@ async function poll(op=""){
    modal('Resultado do teste','<p>'+esc(r.message)+'</p>'+(r.details||[]).map(d=>'<p>'+esc(d)+'</p>').join(''),btn('Fechar','close'));return
   }
  }
- if(j.state==='finished'){let r=j.result;modal(r.ok?'Operação concluída':'Operação interrompida','<div class="notice '+(r.ok?'':'warn')+'">'+esc(String(r.message).split('\n')[0])+'</div>'+(String(r.message).includes('\n')?'<pre>'+esc(String(r.message).split('\n').slice(1).join('\n'))+'</pre>':'')+((r.details||[]).length?'<pre>'+esc(r.details.join('\n'))+'</pre>':'')+((r.completed||[]).length?'<p>Concluídos: '+esc(r.completed.join(', '))+'</p>':''),btn('Fechar','close'))}
+ if(j.state==='finished'){let r=j.result;if(!r.ok){operationError([r.message,...(r.details||[])].join('\n'));return}modal('Operação concluída','<div class="notice">'+esc(String(r.message).split('\n')[0])+'</div>'+(String(r.message).includes('\n')?'<pre>'+esc(String(r.message).split('\n').slice(1).join('\n'))+'</pre>':'')+((r.details||[]).length?'<pre>'+esc(r.details.join('\n'))+'</pre>':'')+((r.completed||[]).length?'<p>Concluídos: '+esc(r.completed.join(', '))+'</p>':''),btn('Fechar','close'))}
  }catch(e){progress();busy=false;modal('Estado indisponível','<p>'+esc(e.message)+'</p>',btn('Fechar','close'))}
 }
 async function refresh(user=true){
