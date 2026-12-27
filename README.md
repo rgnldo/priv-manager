@@ -1,7 +1,7 @@
 # priv-manager
 
 Gerenciador local de serviços de privacidade com Podman rootless.
-**Aplicação: 18.0-alpha25.12 · empacotamento: 0.2.1 · prévia experimental.**
+**Aplicação: 0.18-rc1 · empacotamento: 0.2.1 · candidato a release.**
 Origem e licenças: [NOTICE.md](NOTICE.md).
 
 ## Abrir como o Vesper
@@ -21,17 +21,17 @@ Baixe o AppImage e `.sha256` em
 [Releases](https://github.com/rgnldo/priv-manager/releases).
 
 ```bash
-sha256sum -c priv-manager-18.0-alpha25.12-x86_64.AppImage.sha256
-chmod +x priv-manager-18.0-alpha25.12-x86_64.AppImage
-./priv-manager-18.0-alpha25.12-x86_64.AppImage
+sha256sum -c priv-manager-0.18-rc1-x86_64.AppImage.sha256
+chmod +x priv-manager-0.18-rc1-x86_64.AppImage
+./priv-manager-0.18-rc1-x86_64.AppImage
 ```
 
 ```bash
-./priv-manager-18.0-alpha25.12-x86_64.AppImage --status
-./priv-manager-18.0-alpha25.12-x86_64.AppImage --stop
-./priv-manager-18.0-alpha25.12-x86_64.AppImage --serve
-./priv-manager-18.0-alpha25.12-x86_64.AppImage --read-only --no-country
-./priv-manager-18.0-alpha25.12-x86_64.AppImage --foreground
+./priv-manager-0.18-rc1-x86_64.AppImage --status
+./priv-manager-0.18-rc1-x86_64.AppImage --stop
+./priv-manager-0.18-rc1-x86_64.AppImage --serve
+./priv-manager-0.18-rc1-x86_64.AppImage --read-only --no-country
+./priv-manager-0.18-rc1-x86_64.AppImage --foreground
 ```
 
 `--serve`/`--url`/`--no-browser` imprimem o endereço do arquivo local privado

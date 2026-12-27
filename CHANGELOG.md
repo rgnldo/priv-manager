@@ -1,6 +1,6 @@
 # Changelog
 
-## 18.0-alpha25.12 — packaging 0.2.1
+## 0.18-rc1 — packaging 0.2.1
 
 - AppImage update information for AppManager, with a release `.zsync` index.
 - Bounded wait for NetworkManager to release the TUN interface during shutdown.

@@ -117,7 +117,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "18.0-alpha25.12"
+VERSION = "0.18-rc1"
 PACKAGING_VERSION = "0.2.1"
 
 def packaged():
