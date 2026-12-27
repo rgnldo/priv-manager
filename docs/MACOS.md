@@ -19,11 +19,15 @@ python3 -m venv .venv
 pip install -r packaging/requirements.txt
 python -m unittest discover -s tests -v
 bash packaging/build-dmg.sh
+python tests/smoke_dmg.py dist/*.dmg
 ```
 
 O script gera `priv-manager-VERSÃO-ARQUITETURA-unsigned.dmg` e SHA-256. A
 arquitetura acompanha o Mac que executa o build; não é um binário Universal 2.
 Não há chamadas a certificados, serviços notariais ou stapling.
+O smoke test monta o DMG, verifica `--version` e `--catalog` sem iniciar o
+painel e desmonta a imagem. Mudanças no painel compartilhado são empacotadas
+no `.app` pelo `packaging/freeze.sh`; ainda exigem um novo build no Mac.
 
 ## Execução
 

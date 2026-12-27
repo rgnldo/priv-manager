@@ -78,6 +78,35 @@ class LauncherTests(unittest.TestCase):
         with self.assertRaisesRegex(entry.app.Problem, "permite alterações"):
             self.invoke("--serve", "--read-only")
 
+    def test_new_version_gracefully_replaces_old_session_and_preserves_read_only(self):
+        old = entry.app.VERSION
+        with patch.object(entry.app, "VERSION", "fixture-old"), \
+             patch.object(entry, "server_command", return_value=[
+                 sys.executable, str(ROOT / "tests/fixture_panel.py"),
+                 "--fixture-version", "fixture-old",
+             ]):
+            self.invoke("--serve", "--read-only", "--no-country")
+        before = entry.load_state(self.directory / "session.json")
+        with patch.object(entry, "stop_session", wraps=entry.stop_session) as stop:
+            self.invoke("--serve")
+            stop.assert_called_once_with(before)
+        after = entry.load_state(self.directory / "session.json")
+        self.assertNotEqual(before["identity"], after["identity"])
+        self.assertTrue(entry.health(after)["read_only"])
+        self.assertTrue(after["no_country"])
+        self.assertEqual(entry.health(after)["version"], old)
+
+    def test_upgrade_refuses_to_start_if_tun_recovery_is_pending(self):
+        with patch.dict(os.environ, {"XDG_DATA_HOME": self.temp.name}):
+            root = Path(self.temp.name) / "priv-manager/oci"
+            root.mkdir(parents=True)
+            root.parent.chmod(0o700)
+            (root / "transparent-tunnel.json").write_text("{}")
+            with patch.object(entry, "start_session") as start:
+                with self.assertRaisesRegex(entry.app.Problem, "recuperação de TUN/DNS pendente"):
+                    self.invoke("--serve")
+                start.assert_not_called()
+
     def test_stop_does_not_signal_unverified_process(self):
         with patch.object(entry, "health", return_value={}), patch.object(os, "kill") as kill:
             with self.assertRaises(entry.app.Problem):

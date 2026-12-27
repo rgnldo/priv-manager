@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.18-rc2 — packaging 0.2.2
+
+- Tie country estimates to the probed IP across Arti, Psiphon and Firefox VPN.
+  Tor destinations can use different exits; the panel now explains that and
+  does not attribute a country.is result from another exit to the HTTPS test.
+- Add a macOS DMG smoke test to the prepared build workflow. No macOS DMG was
+  built or validated for this release.
+- On first launch after an AppManager replacement, gracefully stop the verified
+  old server and start the new version only after TUN/DNS recovery. Preserve
+  read-only and country-query restrictions. No pre-update AppManager hook.
+- Linux AppImage built locally; requires glibc 2.44 or newer. No kill switch.
+
 ## 0.18-rc1 — packaging 0.2.1
 
 - AppImage update information for AppManager, with a release `.zsync` index.

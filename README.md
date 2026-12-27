@@ -1,7 +1,7 @@
 # priv-manager
 
 Gerenciador local de serviços de privacidade com Podman rootless.
-**Aplicação: 0.18-rc1 · empacotamento: 0.2.1 · candidato a release.**
+**Aplicação: 0.18-rc2 · empacotamento: 0.2.2 · candidato a release.**
 Origem e licenças: [NOTICE.md](NOTICE.md).
 
 ## Abrir como o Vesper
@@ -21,17 +21,17 @@ Baixe o AppImage e `.sha256` em
 [Releases](https://github.com/rgnldo/priv-manager/releases).
 
 ```bash
-sha256sum -c priv-manager-0.18-rc1-x86_64.AppImage.sha256
-chmod +x priv-manager-0.18-rc1-x86_64.AppImage
-./priv-manager-0.18-rc1-x86_64.AppImage
+sha256sum -c priv-manager-0.18-rc2-x86_64.AppImage.sha256
+chmod +x priv-manager-0.18-rc2-x86_64.AppImage
+./priv-manager-0.18-rc2-x86_64.AppImage
 ```
 
 ```bash
-./priv-manager-0.18-rc1-x86_64.AppImage --status
-./priv-manager-0.18-rc1-x86_64.AppImage --stop
-./priv-manager-0.18-rc1-x86_64.AppImage --serve
-./priv-manager-0.18-rc1-x86_64.AppImage --read-only --no-country
-./priv-manager-0.18-rc1-x86_64.AppImage --foreground
+./priv-manager-0.18-rc2-x86_64.AppImage --status
+./priv-manager-0.18-rc2-x86_64.AppImage --stop
+./priv-manager-0.18-rc2-x86_64.AppImage --serve
+./priv-manager-0.18-rc2-x86_64.AppImage --read-only --no-country
+./priv-manager-0.18-rc2-x86_64.AppImage --foreground
 ```
 
 `--serve`/`--url`/`--no-browser` imprimem o endereço do arquivo local privado
@@ -84,8 +84,13 @@ O encerramento normal não força SIGKILL se uma operação estiver demorando.
 Os novos AppImages contêm informações de atualização `gh-releases-zsync` para
 o AppManager. Cada release deve publicar **o AppImage e seu `.zsync`**, além do
 `.sha256`, na tag `v` seguida exatamente da versão do aplicativo. O AppManager
-pode localizar e baixar atualizações; antes de substituir um AppImage em uso,
-encerre o Priv Manager com `--stop` para restaurar o TUN/DNS. Builds anteriores
+pode localizar e baixar atualizações. Na primeira abertura da nova versão,
+o launcher encerra a sessão antiga com validação de identidade, aguarda a
+recuperação TUN/DNS e só então inicia a nova; se a recuperação ficar pendente,
+não inicia. O AppManager pode substituir o arquivo enquanto o servidor antigo
+continua ativo: ele não fornece ao app um hook de pré-atualização, portanto
+use `--stop` antes de atualizar se precisar que a sessão cesse **antes** da
+substituição. Builds anteriores
 sem essas informações não passam a receber atualizações retroativamente.
 Sem release publicado com os três arquivos, não há atualização a detectar.
 

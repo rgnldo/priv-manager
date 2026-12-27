@@ -126,6 +126,14 @@ def stop_session(state):
         time.sleep(0.1)
     raise app.Problem("Encerramento ainda em curso; nenhum SIGKILL foi enviado. Aguarde e tente --status.")
 
+def require_network_recovered():
+    root = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / APP_ID / "oci"
+    pending = [name for name in ("transparent-tunnel.json", "dns-guard.json")
+               if (root / name).exists() or (root / name).is_symlink()]
+    if pending:
+        raise app.Problem("Atualização interrompida: recuperação de TUN/DNS pendente. "
+                          "Use --restore-tunnel/--restore-dns antes de abrir a nova versão.")
+
 
 def start_session(directory, arguments):
     log_path = directory / "server.log"
@@ -250,9 +258,19 @@ def main():
             state_path.unlink(missing_ok=True)
             redirect.unlink(missing_ok=True)
             return 0
+        upgrade_options = []
+        if status and status.get("version") != app.VERSION:
+            # AppManager replaces the AppImage, but the previous server lives
+            # in its own persistent runtime. Shut it down through its verified
+            # identity, then refuse to start if network recovery is pending.
+            upgrade_options = (["--read-only"] if status.get("read_only") else []) + \
+                              (["--no-country"] if state.get("no_country") else [])
+            stop_session(state)
+            require_network_recovered()
+            state_path.unlink(missing_ok=True)
+            redirect.unlink(missing_ok=True)
+            status = {}
         if status:
-            if status.get("version") != app.VERSION:
-                raise app.Problem("Outra versão está ativa. Use --stop antes de atualizar.")
             if args.read_only and not status.get("read_only"):
                 raise app.Problem("O painel ativo permite alterações. Use --stop antes de abrir --read-only.")
             if args.no_country and not state.get("no_country"):
@@ -260,7 +278,9 @@ def main():
         else:
             if state and process_identity(state["identity"].get("pid")) == state["identity"]:
                 raise app.Problem("O painel existente não responde; consulte server.log antes de iniciar outro.")
-            options = (["--read-only"] if args.read_only else []) + (["--no-country"] if args.no_country else [])
+            require_network_recovered()
+            options = (["--read-only"] if args.read_only or "--read-only" in upgrade_options else []) + \
+                      (["--no-country"] if args.no_country or "--no-country" in upgrade_options else [])
             state = start_session(directory, options)
             app.atomic_json(state_path, state)
         url = state["origin"] + "/#" + state["token"]
