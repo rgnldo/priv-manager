@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+build/
+dist/
+*.spec
+*.p12
+*.p8
+*.keychain-db
+.env
+.DS_Store

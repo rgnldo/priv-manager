@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=priv-manager
+Comment=Local privacy service manager for rootless Podman
+Exec=priv-manager
+Icon=priv-manager
+Terminal=true
+Categories=Network;

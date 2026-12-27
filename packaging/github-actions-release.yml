@@ -1,0 +1,114 @@
+name: priv-manager packages
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: packaging/requirements.txt
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y desktop-file-utils
+          python -m pip install -r packaging/requirements.txt
+      - run: |
+          python -m unittest discover -s tests -v
+          python -m compileall -q app packaging
+          bash -n packaging/AppRun packaging/freeze.sh packaging/build-appimage.sh packaging/build-signed-dmg.sh
+          desktop-file-validate packaging/priv-manager.desktop
+      - name: Validate tag
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import os, sys
+          sys.path.insert(0, "app")
+          import priv_manager
+          assert os.environ["TAG"] == "v" + priv_manager.VERSION
+          PY
+      - run: bash packaging/build-appimage.sh
+      - run: python tests/smoke_appimage.py dist/*.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: priv-manager-linux
+          path: dist/*
+      - name: Publish Linux preview
+        if: startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/* --verify-tag --prerelease --generate-notes
+
+  macos:
+    needs: linux
+    if: vars.MACOS_SIGNING_ENABLED == 'true' && github.event_name != 'pull_request'
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -r packaging/requirements.txt
+          python -m unittest discover -s tests -v
+      - name: Build, sign, notarize, staple and verify
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          set -euo pipefail
+          umask 077
+          WORK="$(mktemp -d)"
+          KEYCHAIN="$WORK/signing.keychain-db"
+          PASSWORD="$(openssl rand -hex 24)"
+          trap 'security delete-keychain "$KEYCHAIN" >/dev/null 2>&1 || true; rm -rf -- "$WORK"' EXIT
+          python - "$WORK" <<'PY'
+          import base64, os, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          for key in ("MACOS_CERTIFICATE_P12", "MACOS_CERTIFICATE_PASSWORD",
+                      "MACOS_SIGNING_IDENTITY", "APPLE_API_KEY_P8",
+                      "APPLE_API_KEY_ID", "APPLE_API_ISSUER"):
+              if not os.environ.get(key):
+                  raise SystemExit("Missing required secret: " + key)
+          (root/"certificate.p12").write_bytes(base64.b64decode(os.environ["MACOS_CERTIFICATE_P12"], validate=True))
+          (root/"AuthKey.p8").write_text(os.environ["APPLE_API_KEY_P8"])
+          PY
+          security create-keychain -p "$PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$PASSWORD" "$KEYCHAIN"
+          security import "$WORK/certificate.p12" -P "$MACOS_CERTIFICATE_PASSWORD" -k "$KEYCHAIN" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          export APPLE_API_KEY_FILE="$WORK/AuthKey.p8"
+          bash packaging/build-signed-dmg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: priv-manager-macos-signed
+          path: dist/*
+      - name: Upload verified DMG
+        if: startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release upload "$TAG" dist/*.dmg dist/*.dmg.sha256

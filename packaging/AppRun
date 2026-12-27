@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+APPDIR="${APPDIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)}"
+# Recovery workers can outlive the UI. Do not leave them tied to a FUSE mount.
+ID="$(cat "$APPDIR/build-id")"
+[[ "$ID" =~ ^[a-f0-9]{64}$ ]] || exit 1
+ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/priv-manager/appimage-runtime"
+mkdir -p "$ROOT"
+chmod 700 "$ROOT"
+exec 9>"$ROOT/.install.lock"
+flock 9
+DEST="$ROOT/$ID"
+if [[ ! -x "$DEST/priv-manager" ]]; then
+    STAGE="$(mktemp -d "$ROOT/.stage.XXXXXX")"
+    trap 'rm -rf -- "$STAGE"' EXIT
+    cp -a "$APPDIR/usr/priv-manager/." "$STAGE/"
+    mv "$STAGE" "$DEST"
+    trap - EXIT
+fi
+flock -u 9
+exec 9>&-
+exec "$DEST/priv-manager" "$@"
