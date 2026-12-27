@@ -31,6 +31,22 @@ ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$TOOL" \
 zsyncmake -u "https://github.com/rgnldo/priv-manager/releases/download/v$VERSION/priv-manager-$VERSION-x86_64.AppImage" \
     -o "$ROOT/dist/priv-manager-$VERSION-x86_64.AppImage.zsync" \
     "$ROOT/dist/priv-manager-$VERSION-x86_64.AppImage"
+# AppManager 4.0.2 still requires the legacy SHA-1 header even though
+# zsyncmake 0.8 writes File-Hash: SHA-256. Keep both; do not modify the
+# binary checksum table after the blank line.
+"$PYTHON" - "$ROOT/dist/priv-manager-$VERSION-x86_64.AppImage" <<'PY'
+import hashlib
+from pathlib import Path
+import sys
+
+image = Path(sys.argv[1])
+index = Path(str(image) + ".zsync")
+header, body = index.read_bytes().split(b"\n\n", 1)
+if b"\nSHA-1:" in header or b"\nFile-Hash: SHA-256:" not in header:
+    raise SystemExit("Cabeçalho zsync inesperado")
+digest = hashlib.sha1(image.read_bytes()).hexdigest().encode()
+index.write_bytes(header + b"\nSHA-1: " + digest + b"\n\n" + body)
+PY
 # appimagetool may also write a relative-URL index in the working directory.
 rm -f "$ROOT/priv-manager-$VERSION-x86_64.AppImage.zsync"
 (cd dist && sha256sum "priv-manager-$VERSION-x86_64.AppImage" > "priv-manager-$VERSION-x86_64.AppImage.sha256")

@@ -4,6 +4,7 @@ The launcher check uses --read-only so the manager does not start TUN/DNS
 monitors; it starts no containers and changes no host VPN, DNS, routes or proxies.
 """
 import json
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -11,6 +12,12 @@ import sys
 import tempfile
 
 image = str(Path(sys.argv[1]).resolve())
+index = Path(image + ".zsync")
+if index.exists():
+    header, _ = index.read_bytes().split(b"\n\n", 1)
+    digest = hashlib.sha1(Path(image).read_bytes()).hexdigest().encode()
+    assert b"SHA-1: " + digest in header.splitlines()
+    assert b"File-Hash: SHA-256:" in header
 with tempfile.TemporaryDirectory(prefix="priv-manager-smoke-") as directory:
     env = os.environ.copy()
     env.update(HOME=directory, XDG_DATA_HOME=directory + "/data",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18-rc3 — packaging 0.2.3
+
+- Generate `.zsync` with both SHA-256 and the legacy `SHA-1` header required
+  by AppManager 4.0.2. The AppImage bytes remain verified by `.sha256`.
+- Publish with a fresh asset URL to avoid stale CDN copies of the rc2 index.
+
 ## 0.18-rc2 — packaging 0.2.2
 
 - Tie country estimates to the probed IP across Arti, Psiphon and Firefox VPN.
