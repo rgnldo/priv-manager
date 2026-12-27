@@ -117,8 +117,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "0.18-rc6"
-PACKAGING_VERSION = "0.2.6"
+VERSION = "0.18-rc7"
+PACKAGING_VERSION = "0.2.7"
 
 def packaged():
     return bool(getattr(sys, "frozen", False))
@@ -4751,7 +4751,7 @@ h1{font-size:32px;letter-spacing:-1px}.gv h2{font-size:19px;margin:0}.gv p{color
 </style></head><body>
 <header id="bar"><div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5 20 5.5v6.2c0 4.9-3.4 8.6-8 9.8-4.6-1.2-8-4.9-8-9.8V5.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.1" stroke="currentColor" stroke-width="1.7"/><path d="M10.9 12h2.2l.7 4.5h-3.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></div><div><strong>Priv Manager</strong><small id="appVersion"></small></div></div>
 <nav id="nav" aria-label="Principal"></nav>
-<div class="actions"><button id="refresh" title="Atualizar inventário" aria-label="Atualizar inventário">↻</button><button id="theme" title="Alternar tema" aria-label="Alternar tema">◐</button><details id="tools"><summary>Mais ▾</summary><div id="extras"></div></details></div></header>
+<div class="actions"><button id="refresh" title="Atualizar inventário" aria-label="Atualizar inventário">↻</button><button id="theme" title="Alternar tema" aria-label="Alternar tema claro/escuro" aria-pressed="false">◐</button><details id="tools"><summary>Mais ▾</summary><div id="extras"></div></details></div></header>
 <main><div id="banner" class="notice warn" role="alert" hidden></div><div id="view" aria-live="polite"><div class="notice">Conectando ao painel local…</div></div><div id="foot"><span id="system"></span><span id="runtime"></span></div></main>
 <div id="working" role="status" aria-live="polite" hidden></div><dialog id="modal"></dialog><div id="toast" hidden role="status"></div>
 <script nonce="{{NONCE}}">
@@ -4773,7 +4773,7 @@ async function request(path,body){
  let r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
  let d=await r.json();if(!r.ok)throw Error(d.message||'Solicitação recusada');return d;
 }
-const topPages=[['connection','Conexão'],['filterdns','Blocky'],['overview','Sistema']];
+const topPages=[['connection','Conexão'],['diagnosis','Diagnóstico'],['filterdns','Blocky'],['overview','Visão geral']];
 const profiles={'proxy-arti':['Arti','Lyrebird opcional'],guardvpn:['Psiphon','Blocky integrado'],'guardvpn-fx':['Firefox VPN','Blocky integrado']};
 let selectedProfile='',systemDNS='';
 const link=(text,id)=>btn(text,'nav',id,'','','link');
@@ -5030,9 +5030,9 @@ function render(){
  if(shared.length)h+='<div class="section">Instâncias em stacks</div>'+list(shared.map(r=>row(esc(routeName(r)),pill(r.status,r.running)+btn('Abrir stacks','nav','stacks'))).join(''));
  h+='</div>';
  }else if(view==='apps'){
- const psiCard=filter!=='dns'&&'psiphon'.includes(query.toLowerCase())?stackCard('guardvpn',data.stacks.guardvpn):'';
+ const psiCard='psiphon'.includes(query.toLowerCase())?stackCard('guardvpn',data.stacks.guardvpn):'';
  let apps=Object.entries(data.catalog).filter(([k,x])=>x.kind==='DNS'&&(!query||x.name.toLowerCase().includes(query.toLowerCase())));
- h+=heading('Aplicativos','Instalação individual com rede própria')+warning+'<div class="actions" style="margin-bottom:14px"><input id="search" placeholder="Buscar aplicação" value="'+esc(query)+'" aria-label="Buscar aplicação"><select id="filter"><option value="all">Todos</option><option value="dns" '+(filter==='dns'?'selected':'')+'>DNS</option></select></div><div class="grid">'+psiCard+apps.map(([k,x])=>cardApp(k,x)).join('')+'</div>';
+ h+=heading('Aplicativos DNS','Instalação individual com rede própria · a suíte Psiphon aparece no início')+warning+'<div class="actions" style="margin-bottom:14px"><input id="search" placeholder="Buscar aplicação" value="'+esc(query)+'" aria-label="Buscar aplicação"></div><div class="grid">'+psiCard+apps.map(([k,x])=>cardApp(k,x)).join('')+'</div>';
  }else if(view==='stacks')h+=heading('Stacks e suítes','Redes isoladas, dependências e serviços próprios')+warning+'<div class="grid two">'+Object.entries(data.stacks).map(([s,x])=>stackCard(s,x)).join('')+'</div>';
  else if(view==='services')h+=heading('Serviços','Processos Podman, portas e inicialização')+warning+serviceRows();
  else if(view==='routing'){h+=routingPage()}
@@ -5057,7 +5057,7 @@ function render(){
  if($('windowDNS')){$('windowDNS').onchange=e=>{period=Number(e.target.value);sampleDNS()};sampleDNS()}
  if($('profileMenu'))$('profileMenu').disabled=!!(live.tunnel.managed||live.session.managed||live.dns.managed);if($('profileMenu'))$('profileMenu').onchange=e=>{selectedProfile=e.target.value;render()};
  if($('resolver'))$('resolver').onchange=e=>{systemDNS=e.target.value;render()};
- let search=$('search');if(search){search.addEventListener('change',()=>{query=search.value;render()});$('filter').onchange=e=>{filter=e.target.value;render()}}
+ let search=$('search');if(search){search.addEventListener('change',()=>{query=search.value;render()})}
 }
 function goto(p){if(![...catalogPages,...topPages].some(x=>x[0]===p))return;$('tools').open=false;view=p;render();scrollTo(0,0)}
 function modal(title,body,foot=''){let m=$('modal');m.innerHTML='<header><h2>'+esc(title)+'</h2><button data-action="close" aria-label="Fechar">×</button></header>'+body+'<footer>'+foot+'</footer>';if(!m.open)m.showModal()}
@@ -5329,7 +5329,11 @@ async function handle(b){
 }
 document.addEventListener('click',e=>{let n=e.target.closest('[data-nav]');if(n){e.preventDefault();goto(n.dataset.nav);return}let a=e.target.closest('[data-action]');if(a){e.preventDefault();handle(a)}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='fxFile'&&e.target.files&&e.target.files[0])fxImportFile(e.target.files[0])});
-$('refresh').onclick=()=>refresh();document.addEventListener('click',e=>{if(!e.target.closest('#tools'))$('tools').open=false});document.addEventListener('keydown',e=>{if(e.key==='Escape')$('tools').open=false});$('theme').onclick=()=>document.body.classList.toggle('light');
+$('refresh').onclick=()=>refresh();document.addEventListener('click',e=>{if(!e.target.closest('#tools'))$('tools').open=false});document.addEventListener('keydown',e=>{if(e.key==='Escape')$('tools').open=false});
+const themePref=()=>{try{return localStorage.getItem('pm-theme')}catch(_){return 'unavailable'}};
+const applyTheme=light=>{document.body.classList.toggle('light',light);$('theme').setAttribute('aria-pressed',String(light))};
+applyTheme(themePref()==='light'||(themePref()===null&&matchMedia('(prefers-color-scheme: light)').matches));
+$('theme').onclick=()=>{const light=!document.body.classList.contains('light');applyTheme(light);try{localStorage.setItem('pm-theme',light?'light':'dark')}catch(_){}};
 $('modal').addEventListener('close',()=>{const x=$('obfsLines');if(x)x.value=''});
 $('modal').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
 if(typeof setInterval==='function')setInterval(()=>{if(!document.hidden)sampleDNS()},20000);

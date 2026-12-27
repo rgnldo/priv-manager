@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.18-rc7 — packaging 0.2.7
+
+- UX review pass: theme choice now persists (localStorage) and respects the
+  system light/dark preference on first load; the toggle exposes aria-pressed.
+- Diagnóstico promoted to primary navigation; "Sistema" renamed to
+  "Visão geral" to match the page title.
+- Removed the misleading "Todos/DNS" filter on the apps page (both options
+  listed the same resolvers); the Psiphon stack card is now always shown and
+  the page is titled "Aplicativos DNS" with an honest subtitle.
+- No macOS DMG was built or validated for this release.
+
 ## 0.18-rc6 — packaging 0.2.6
 
 - New generated app icon (shield with keyhole on dark navy) used for the
