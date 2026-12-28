@@ -59,7 +59,6 @@ Extension nem um cliente VPN nativo.
 
 ## Automação
 
-O workflow `packaging/github-actions-release.yml` inclui um runner macOS sem
-secrets Apple. Continua necessário ativá-lo em `.github/workflows/release.yml`
-com uma credencial GitHub autorizada para workflows.
+O workflow `.github/workflows/release.yml` inclui um runner macOS sem secrets
+Apple e publica o DMG sem assinatura junto com o AppImage a cada tag.
 O DMG só deve ser anunciado como disponível quando esse build realmente passar.

@@ -1,7 +1,7 @@
 # priv-manager
 
 Gerenciador local de serviços de privacidade com Podman rootless.
-**Aplicação: 0.18-rc8 · empacotamento: 0.2.8 · candidato a release.**
+**Aplicação: 0.18-rc9 · empacotamento: 0.2.9 · candidato a release.**
 Origem e licenças: [NOTICE.md](NOTICE.md).
 
 ## Abrir como o Vesper
@@ -21,17 +21,17 @@ Baixe o AppImage e `.sha256` em
 [Releases](https://github.com/rgnldo/priv-manager/releases).
 
 ```bash
-sha256sum -c priv-manager-0.18-rc8-x86_64.AppImage.sha256
-chmod +x priv-manager-0.18-rc8-x86_64.AppImage
-./priv-manager-0.18-rc8-x86_64.AppImage
+sha256sum -c priv-manager-0.18-rc9-x86_64.AppImage.sha256
+chmod +x priv-manager-0.18-rc9-x86_64.AppImage
+./priv-manager-0.18-rc9-x86_64.AppImage
 ```
 
 ```bash
-./priv-manager-0.18-rc8-x86_64.AppImage --status
-./priv-manager-0.18-rc8-x86_64.AppImage --stop
-./priv-manager-0.18-rc8-x86_64.AppImage --serve
-./priv-manager-0.18-rc8-x86_64.AppImage --read-only --no-country
-./priv-manager-0.18-rc8-x86_64.AppImage --foreground
+./priv-manager-0.18-rc9-x86_64.AppImage --status
+./priv-manager-0.18-rc9-x86_64.AppImage --stop
+./priv-manager-0.18-rc9-x86_64.AppImage --serve
+./priv-manager-0.18-rc9-x86_64.AppImage --read-only --no-country
+./priv-manager-0.18-rc9-x86_64.AppImage --foreground
 ```
 
 `--serve`/`--url`/`--no-browser` imprimem o endereço do arquivo local privado
@@ -123,9 +123,8 @@ Use checkout limpo para repetir builds. Nunca versionar inventários, tokens,
 certificados, chaves, dumps de contas ou arquivos `.env`.
 
 **GitHub Actions ainda inativo:** a credencial disponível não tem escopo
-`workflow`. O modelo está em `packaging/github-actions-release.yml`.
-Após autorizar `gh auth refresh -h github.com -s workflow`, mova-o para
-`.github/workflows/release.yml` e envie o commit.
+`workflow`. O workflow ativo está em `.github/workflows/release.yml`. A cada tag publicada,
+ele gera o AppImage Linux, o DMG macOS sem assinatura e seus checksums.
 
 Commits/PRs geram artefatos Linux e macOS. Tags devem coincidir com `VERSION` em
 `app/priv_manager.py` e publicam prévias após os dois builds.

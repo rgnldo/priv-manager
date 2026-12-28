@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.18-rc9 — packaging 0.2.9
+
+- Corrige bandeira e país no Arti e nos demais perfis: o download do banco
+  DB-IP pelo túnel agora tem tempo suficiente (~90 s; pelo Arti levou ~31 s,
+  antes o limite era 27 s) e novas tentativas ocorrem a cada 5 min ou
+  imediatamente ao clicar em Testar conexão. O país continua vinculado ao IP
+  efetivamente testado; `T1` ou outra saída do Tor não é atribuída.
+- Workflow movido para `.github/workflows/release.yml`: releases agora incluem
+  AppImage Linux e DMG macOS (sem assinatura Developer ID) com checksums.
+
 ## 0.18-rc8 — packaging 0.2.8
 
 - Nova prévia Linux com AppImage, `.sha256` e `.zsync` para atualização pelo

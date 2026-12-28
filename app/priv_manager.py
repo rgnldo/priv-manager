@@ -117,8 +117,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "0.18-rc8"
-PACKAGING_VERSION = "0.2.8"
+VERSION = "0.18-rc9"
+PACKAGING_VERSION = "0.2.9"
 
 def packaged():
     return bool(getattr(sys, "frozen", False))
@@ -1664,7 +1664,7 @@ def country_find(index,addr):
             return None
     return None
 
-def country_cache(root,addr,port):
+def country_cache(root,addr,port,*,retry=False):
     month=dt.date.today().strftime("%Y-%m")
     path=root/"country-lite-v4.bin"
     saved=b""
@@ -1675,15 +1675,19 @@ def country_cache(root,addr,port):
     note=""
     fresh=saved[:7]==month.encode()
     if not fresh and ONLINE_COUNTRY and type(port)==int and 1024<=port<=65535:
-        if time.monotonic()>=_GEO_RETRY.get(path,0):
-            _GEO_RETRY[path]=time.monotonic()+3600
+        if retry or time.monotonic()>=_GEO_RETRY.get(path,0):
+            _GEO_RETRY[path]=time.monotonic()+300
             try:
                 with tempfile.TemporaryDirectory(dir=root,prefix=".dbip-") as tmp:
                     target=Path(tmp)/"download.gz"
+                    # O download é uma base pública de ~4,5 MB. Através do
+                    # Arti/Tor ele levou ~31 s nos testes: 25 s de max-time e
+                    # 27 s de timeout sempre falhavam e deixavam o painel sem
+                    # bandeira/país até a próxima tentativa (antes 1 hora).
                     run([tool("curl") or fail("curl ausente."),"-q","--noproxy","","--proxy",f"socks5h://127.0.0.1:{port}",
-                         "--proto","=https","--connect-timeout","8","--max-time","25","--max-filesize","16000000",
+                         "--proto","=https","--connect-timeout","10","--max-time","90","--max-filesize","16000000",
                          "--silent","--show-error","--fail","--output",target,
-                         f"https://download.db-ip.com/free/dbip-country-lite-{month}.csv.gz"],27)
+                         f"https://download.db-ip.com/free/dbip-country-lite-{month}.csv.gz"],95)
                     candidate=country_index(regular(target,16_000_000))
                     if not country_find(candidate,addr):fail("IP ausente na atualização.")
                     data=month.encode()+b"\n"+candidate
@@ -1691,17 +1695,17 @@ def country_cache(root,addr,port):
                     saved=data
                     fresh=True
             except (OSError,Problem,ValueError):note="Atualização DB-IP indisponível."
-        else:note="Nova tentativa de atualização após o intervalo de uma hora."
+        else:note="Nova tentativa de atualização em alguns minutos."
     if saved:
         code=country_find(saved[8:],addr)
         if code:return dict(ip=addr,country=code,source="DB-IP Lite · "+saved[:7].decode(),dbip=True),note
     return None,note or "Sem correspondência local."
 
-def identify_country(root,port,addr):
+def identify_country(root,port,addr,*,retry=False):
     try:
         local=exit_country(addr,details=True)
         if local and local[1]=="country":return dict(ip=addr,country=local[0],source="GeoIP local"),""
-        data,note=country_cache(root,addr,port)
+        data,note=country_cache(root,addr,port,retry=retry)
         if data:return data,note
         if local:return dict(ip=addr,country=local[0],source="GeoIP local",registered=True),note
         if not ONLINE_COUNTRY:return None,"Sem correspondência local. Consultas online desativadas."
@@ -2537,9 +2541,12 @@ class TransparentTunnel:
         j.pop("diagnostic",None)
         j["verified"]={"ip":addr,"time":dt.datetime.now().isoformat(timespec="seconds")}
         j["verified"].update(https_ms=elapsed,protocol="TUN")
-        # Restore the country/flag immediately from the existing local DB.
-        # Network downloads and online lookups remain in the manual test.
-        j["verified"]["geo"],j["verified"]["geo_note"]=identify_country(self.root,None if startup else j.get("port"),addr)
+        # Resolve o país do IP efetivamente testado. Usa o banco DB-IP local
+        # (baixado pelo túnel quando ausente/desatualizado). No teste manual,
+        # força uma nova tentativa caso o download anterior tenha falhado.
+        j["verified"]["geo"],j["verified"]["geo_note"]=identify_country(
+            self.root,j.get("port"),addr,retry=not startup
+        )
         if j.get("phase")=="active" and j.get("port"):
             try:
                 policy=self.m.policy_state(j["scope"])

@@ -35,6 +35,33 @@ class GeoCopyTests(unittest.TestCase):
             geo, _ = app.identify_country(Path("/unused"), 12345, expected["ip"])
         self.assertEqual(geo, expected)
 
+    def test_dbip_download_has_enough_time_for_arti(self):
+        """Baixar ~4,5 MB pelo Arti levou ~31 s no teste real.
+
+        O limite antigo (25/27 s) falhava sempre e deixava o painel sem
+        bandeira/país no Arti até a próxima tentativa, uma hora depois.
+        """
+        captured = {}
+        def fake_run(argv, timeout=30, check=True):
+            captured["argv"] = list(argv)
+            captured["timeout"] = timeout
+            raise app.CurlFailure(28, "tempo esgotado no teste")
+        with patch.object(app, "run", side_effect=fake_run), \
+             patch.object(app, "tool", return_value="/usr/bin/curl"), \
+             patch.object(app, "_GEO_RETRY", {}):
+            data, _ = app.country_cache(Path("/tmp"), "185.220.101.177", 19150, retry=True)
+        self.assertIsNone(data)
+        argv = captured["argv"]
+        self.assertGreaterEqual(int(argv[argv.index("--max-time") + 1]), 60)
+        self.assertGreaterEqual(captured["timeout"], 60)
+
+    def test_manual_country_retry_is_forwarded(self):
+        with patch.object(app, "exit_country", return_value=None), \
+             patch.object(app, "country_cache", return_value=(None, "")) as cache, \
+             patch.object(app, "ONLINE_COUNTRY", False):
+            app.identify_country(Path("/unused"), 19150, "8.8.8.8", retry=True)
+        cache.assert_called_once_with(Path("/unused"), "8.8.8.8", 19150, retry=True)
+
 
 if __name__ == "__main__":
     unittest.main()
