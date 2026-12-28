@@ -42,10 +42,13 @@ import sys
 image = Path(sys.argv[1])
 index = Path(str(image) + ".zsync")
 header, body = index.read_bytes().split(b"\n\n", 1)
-if b"\nSHA-1:" in header or b"\nFile-Hash: SHA-256:" not in header:
+# zsyncmake 0.6.2 (Ubuntu 22.04 runner) writes SHA-1 only; zsyncmake 0.8
+# writes File-Hash: SHA-256 only. Accept either, and add SHA-1 when missing.
+if b"\nSHA-1:" not in header and b"\nFile-Hash: SHA-256:" not in header:
     raise SystemExit("Cabeçalho zsync inesperado")
-digest = hashlib.sha1(image.read_bytes()).hexdigest().encode()
-index.write_bytes(header + b"\nSHA-1: " + digest + b"\n\n" + body)
+if b"\nSHA-1:" not in header:
+    digest = hashlib.sha1(image.read_bytes()).hexdigest().encode()
+    index.write_bytes(header + b"\nSHA-1: " + digest + b"\n\n" + body)
 PY
 # appimagetool may also write a relative-URL index in the working directory.
 rm -f "$ROOT/priv-manager-$VERSION-x86_64.AppImage.zsync"
