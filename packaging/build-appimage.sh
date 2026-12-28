@@ -46,9 +46,15 @@ header, body = index.read_bytes().split(b"\n\n", 1)
 # writes File-Hash: SHA-256 only. Accept either, and add SHA-1 when missing.
 if b"\nSHA-1:" not in header and b"\nFile-Hash: SHA-256:" not in header:
     raise SystemExit("Cabeçalho zsync inesperado")
+additions = b""
 if b"\nSHA-1:" not in header:
     digest = hashlib.sha1(image.read_bytes()).hexdigest().encode()
-    index.write_bytes(header + b"\nSHA-1: " + digest + b"\n\n" + body)
+    additions += b"\nSHA-1: " + digest
+if b"\nFile-Hash: SHA-256:" not in header:
+    digest = hashlib.sha256(image.read_bytes()).hexdigest().encode()
+    additions += b"\nFile-Hash: SHA-256:" + digest
+if additions:
+    index.write_bytes(header + additions + b"\n\n" + body)
 PY
 # appimagetool may also write a relative-URL index in the working directory.
 rm -f "$ROOT/priv-manager-$VERSION-x86_64.AppImage.zsync"
